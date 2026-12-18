@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BLUF Email Generator</title>
+  <!-- Embedded SVG Favicon (Blue Envelope) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cpath d='M14 22a4 4 0 0 1 4-4h28a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4V22zm4 0l14 11 14-11H18zm0 4.5V42h28V26.5L32 37.5 18 26.5z' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <!-- Mobile App / Standalone Home Screen Meta Tags -->
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="BLUF" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#2563eb" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Crect width='256' height='256' rx='48' fill='%232563eb'/%3E%3Cpath d='M36 76a16 16 0 0 1 16-16h152a16 16 0 0 1 16 16v104a16 16 0 0 1-16 16H52a16 16 0 0 1-16-16V76z' fill='%231d4ed8'/%3E%3Cpath d='M36 76l92 68 92-68' fill='none' stroke='%2393c5fd' stroke-width='10' stroke-linejoin='round'/%3E%3Ctext x='128' y='178' text-anchor='middle' font-family='Arial,sans-serif' font-size='56' font-weight='800' fill='%23ffffff'%3EBLUF%3C/text%3E%3C/svg%3E" />
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Configure Tailwind for dark mode class support and Inter font -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+        },
+      },
+    };
+
+    // Apply saved theme before body renders to prevent flash of wrong theme
+    (function () {
+      try {
+        const savedTheme = localStorage.getItem('bluf-theme') || 'system';
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (savedTheme === 'dark' || (savedTheme === 'system' && prefersDark)) {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+      } catch (e) {
+        // Ignore storage access errors in restricted iframes
+      }
+    })();
+  </script>
+  <!-- Load Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Smooth theme transitions and crisp scrollbars */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    /* Custom styling for the rich HTML preview area so it mirrors Outlook's rendering */
+    .outlook-preview {
+      font-family: Calibri, 'Segoe UI', Arial, sans-serif;
+      font-size: 14.5px;
+      line-height: 1.5;
+    }
+    .outlook-preview ul {
+      list-style-type: disc;
+      padding-left: 1.5rem;
+      margin-top: 0.25rem;
+      margin-bottom: 0.75rem;
+    }
+    .outlook-preview li {
+      margin-bottom: 0.25rem;
+    }
+    .outlook-preview p {
+      margin-bottom: 0.75rem;
+    }
+    .outlook-preview p:last-child {
+      margin-bottom: 0;
+    }
+    /* Toast slide-up animation */
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translate(-50%, 16px);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+    }
+    .toast-animate {
+      animation: slideUp 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+      <!-- Persistent Theme Selector (Light / Dark / System) -->
+      <div class="inline-flex items-center p-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-800/80 shadow-sm shrink-0" role="group" aria-label="Theme selector">
+        <button
+          type="button"
+          data-theme-option="light"
+          class="theme-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition"
+          title="Light theme"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <span class="hidden sm:inline">Light</span>
+        </button>
+        <button
+          type="button"
+          data-theme-option="dark"
+          class="theme-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition"
+          title="Dark theme"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+          <span class="hidden sm:inline">Dark</span>
+        </button>
+        <button
+          type="button"
+          data-theme-option="system"
+          class="theme-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition"
+          title="System theme"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+          </svg>
+          <span class="hidden sm:inline">System</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Live Subject Preview Bar -->
+    <section class="mb-6 rounded-2xl border border-blue-200 dark:border-blue-900/60 bg-blue-50/70 dark:bg-blue-950/30 p-4 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <span class="inline-block text-[11px] font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400 mb-1">
+            Generated Subject Line
+          </span>
+          <div id="subjectPreview" class="text-sm sm:text-base font-semibold text-slate-900 dark:text-white break-words">
+            [APPROVE] (by Day/Time) Topic
+          </div>
+        </div>
+        <button
+          id="copySubjectTopBtn"
+          type="button"
+          class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-blue-200 dark:border-slate-700 text-blue-700 dark:text-blue-300 hover:bg-blue-100/60 dark:hover:bg-slate-700 text-xs font-semibold transition shrink-0"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          Copy Subject
+        </button>
+      </div>
+    </section>
+
+    <!-- Two-Column Layout: Form (Left) | Preview & Actions (Right) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Column: Builder Form -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- 1. Subject Builder Card -->
+        <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              1. Subject Builder
+            </h2>
+            <span id="tagHintBadge" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              Format: (by Day/Time)
+            </span>
+          </div>
+
+          <!-- Selectable Tag Pills -->
+          <div class="mb-5">
+            <div class="flex items-center justify-between mb-2">
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Email Tag
+              </label>
+              <button
+                id="toggleCustomTagBtn"
+                type="button"
+                class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
+              >
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                Add Custom Tag
+              </button>
+            </div>
+            <div id="tagPillsContainer" class="flex flex-wrap gap-2">
+              <!-- Pills populated by JS -->
+            </div>
+
+            <!-- Inline Add Custom Tag Form -->
+            <div id="customTagForm" class="hidden mt-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                <div class="sm:col-span-6">
+                  <label for="customTagNameInput" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    Tag Name
+                  </label>
+                  <input
+                    type="text"
+                    id="customTagNameInput"
+                    maxlength="28"
+                    placeholder="e.g. URGENT or QUOTE"
+                    class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition uppercase"
+                  />
+                </div>
+                <div class="sm:col-span-6">
+                  <label for="customTagDateFormat" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    Date Format
+                  </label>
+                  <select
+                    id="customTagDateFormat"
+                    class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition"
+                  >
+                    <option value="none">No date required</option>
+                    <option value="by-date">(by Day/Date)</option>
+                    <option value="by-time">(by Day/Time)</option>
+                    <option value="date">(Day/Date)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="flex items-center justify-end gap-2">
+                <button
+                  id="cancelCustomTagBtn"
+                  type="button"
+                  class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  id="saveCustomTagBtn"
+                  type="button"
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition"
+                >
+                  Save Tag
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Date/Time & Topic Inputs -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+            <div id="dateFieldWrapper" class="sm:col-span-5">
+              <label for="dateInput" id="dateInputLabel" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Day / Time
+              </label>
+              <input
+                type="text"
+                id="dateInput"
+                placeholder="e.g. Fri 18 Dec 12pm"
+                class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition"
+              />
+            </div>
+
+            <div id="topicFieldWrapper" class="sm:col-span-7">
+              <label for="topicInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Topic
+              </label>
+              <input
+                type="text"
+                id="topicInput"
+                placeholder="e.g. Pump 3 VSD Replacement Quote"
+                class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition"
+              />
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Body Builder Card -->
+        <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-5">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            2. Body Builder
+          </h2>
+
+          <!-- Bottom Line -->
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <label for="bottomLineInput" class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Bottom line
+              </label>
+              <button
+                id="insertRecommendBtn"
+                type="button"
+                class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition"
+              >
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                Start with "I recommend..."
+              </button>
+            </div>
+            <textarea
+              id="bottomLineInput"
+              rows="3"
+              placeholder="What you need, from whom, by when, and why it matters — in 1–2 sentences. If asking for a decision, start with 'I recommend...'"
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition resize-y"
+            ></textarea>
+          </div>
+
+          <!-- Background Dynamic Bullet List -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Background bullets
+              </label>
+              <button
+                id="addBulletBtn"
+                type="button"
+                class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
+              >
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                Add Bullet
+              </button>
+            </div>
+            <div id="bulletsContainer" class="space-y-2.5">
+              <!-- Dynamic bullet inputs populated by JS -->
+            </div>
+          </div>
+
+          <!-- Close (Optional) -->
+          <div>
+            <label for="closeInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              Close <span class="font-normal text-slate-400">(Optional)</span>
+            </label>
+            <textarea
+              id="closeInput"
+              rows="2"
+              placeholder="Next step, or who to contact with questions."
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition resize-y"
+            ></textarea>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Live Formatted Preview & Actions -->
+      <div class="lg:col-span-5 lg:sticky lg:top-24 space-y-4">
+
+        <!-- 3. Live Outlook Preview Card -->
+        <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              3. Live Outlook Preview
+            </h2>
+            <span class="text-[11px] text-slate-400 dark:text-slate-500">Rich HTML</span>
+          </div>
+
+          <!-- Simulated Email Header -->
+          <div class="px-5 py-3 border-b border-slate-100 dark:border-slate-800/80 text-xs space-y-1 bg-white dark:bg-slate-900">
+            <div class="flex gap-2">
+              <span class="font-semibold text-slate-400 w-14 shrink-0">Subject:</span>
+              <span id="previewEmailSubject" class="font-semibold text-slate-800 dark:text-slate-200 break-words">[APPROVE] (by Day/Time) Topic</span>
+            </div>
+          </div>
+
+          <!-- Simulated Email Body -->
+          <div class="p-5 min-h-[210px] bg-white dark:bg-slate-900">
+            <div id="htmlPreview" class="outlook-preview text-slate-800 dark:text-slate-200">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Action Buttons Card -->
+        <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm space-y-3">
+          <!-- Primary Action -->
+          <button
+            id="primaryActionBtn"
+            type="button"
+            class="w-full inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-sm shadow-sm hover:shadow transition"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+            Copy Formatted &amp; Open Outlook
+          </button>
+
+          <!-- Dedicated Direct mailto Anchor Button -->
+          <a
+            id="openOutlookOnlyLink"
+            href="mailto:?subject=%5BAPPROVE%5D"
+            target="_top"
+            rel="noopener"
+            class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-700 dark:text-blue-300 font-semibold text-xs transition"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            </svg>
+            Open Outlook (Subject Only)
+          </a>
+
+          <!-- Secondary Actions Grid -->
+          <div class="grid grid-cols-3 gap-2">
+            <button
+              id="copyBodyOnlyBtn"
+              type="button"
+              class="inline-flex items-center justify-center px-2.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition"
+            >
+              Copy Formatted Only
+            </button>
+            <button
+              id="copySubjectOnlyBtn"
+              type="button"
+              class="inline-flex items-center justify-center px-2.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition"
+            >
+              Copy Subject
+            </button>
+            <button
+              id="resetBtn"
+              type="button"
+              class="inline-flex items-center justify-center px-2.5 py-2.5 rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50/70 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/40 text-red-700 dark:text-red-400 text-xs font-semibold transition"
+            >
+              Clear / Reset
+            </button>
+          </div>
+
+          <p class="text-[11px] text-center text-slate-400 dark:text-slate-500 pt-1">
+            Tip: Only the subject is sent via <code class="font-mono">mailto:</code> to avoid URL limits. Press <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-[10px]">Ctrl+V</kbd> in Outlook to paste the formatted body.
+          </p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- Hidden Editable Container for Robust Clipboard Fallback (works on file:// & iframes) -->
+  <div id="hiddenCopyContainer" contenteditable="true" style="position:fixed; left:-9999px; top:-9999px; opacity:0; pointer-events:none;" aria-hidden="true"></div>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-medium shadow-xl border border-slate-700 dark:border-slate-200 flex items-center gap-2.5 max-w-[92vw]"
+  >
+    <svg class="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toastMessage">Copied!</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // Configuration: Exact BLUF Tag Definitions
+    // =========================================================================
+    const CUSTOM_TAGS_STORAGE_KEY = 'bluf-custom-tags';
+
+    const CORE_TAG_OPTIONS = [
+      { id: 'ACHIEVEMENT',     label: '[ACHIEVEMENT]',     requiresDate: true,  datePrefix: '',    datePlaceholder: 'Day/Date', hint: '(Day/Date)',       isCore: true },
+      { id: 'ACTION REQUIRED', label: '[ACTION REQUIRED]', requiresDate: true,  datePrefix: 'by ', datePlaceholder: 'Day/Date', hint: '(by Day/Date)',    isCore: true },
+      { id: 'INFO NEEDED',     label: '[INFO NEEDED]',     requiresDate: true,  datePrefix: 'by ', datePlaceholder: 'Day/Date', hint: '(by Day/Date)',    isCore: true },
+      { id: 'APPROVE',         label: '[APPROVE]',         requiresDate: true,  datePrefix: 'by ', datePlaceholder: 'Day/Time', hint: '(by Day/Time)',    isCore: true },
+      { id: 'DECISION',        label: '[DECISION]',        requiresDate: true,  datePrefix: 'by ', datePlaceholder: 'Day/Date', hint: '(by Day/Date)',    isCore: true },
+      { id: 'SIGN',            label: '[SIGN]',            requiresDate: true,  datePrefix: 'by ', datePlaceholder: 'Day/Date', hint: '(by Day/Date)',    isCore: true },
+      { id: 'UPDATE',          label: '[UPDATE]',          requiresDate: false, datePrefix: '',    datePlaceholder: '',         hint: 'No date required', isCore: true },
+      { id: 'INFO',            label: '[INFO]',            requiresDate: false, datePrefix: '',    datePlaceholder: '',         hint: 'No date required', isCore: true },
+    ];
+
+    function loadCustomTags() {
+      try {
+        const raw = localStorage.getItem(CUSTOM_TAGS_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed
+          .filter(t => t && typeof t.id === 'string' && typeof t.label === 'string')
+          .map(t => ({ ...t, isCore: false }));
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveCustomTags(tags) {
+      try {
+        localStorage.setItem(CUSTOM_TAGS_STORAGE_KEY, JSON.stringify(tags));
+      } catch (e) {
+        // Ignore storage errors in restricted iframes
+      }
+    }
+
+    let customTags = loadCustomTags();
+
+    function getAllTagOptions() {
+      return [...CORE_TAG_OPTIONS, ...customTags];
+    }
+
+    const DEFAULT_BULLET_PLACEHOLDERS = [
+      'Key fact 1 — only what the reader needs to say yes',
+      'Key fact 2',
+      'Link to document/quote instead of attaching',
+    ];
+
+    // =========================================================================
+    // Application State
+    // =========================================================================
+    const state = {
+      selectedTagId: 'APPROVE',
+      dateValue: '',
+      topicValue: '',
+      bottomLine: '',
+      bullets: ['', '', ''],
+      closeValue: '',
+    };
+
+    // =========================================================================
+    // DOM Element References
+    // =========================================================================
+    const el = {
+      themeBtns: document.querySelectorAll('.theme-btn'),
+      tagPillsContainer: document.getElementById('tagPillsContainer'),
+      toggleCustomTagBtn: document.getElementById('toggleCustomTagBtn'),
+      customTagForm: document.getElementById('customTagForm'),
+      customTagNameInput: document.getElementById('customTagNameInput'),
+      customTagDateFormat: document.getElementById('customTagDateFormat'),
+      cancelCustomTagBtn: document.getElementById('cancelCustomTagBtn'),
+      saveCustomTagBtn: document.getElementById('saveCustomTagBtn'),
+      tagHintBadge: document.getElementById('tagHintBadge'),
+      dateFieldWrapper: document.getElementById('dateFieldWrapper'),
+      dateInputLabel: document.getElementById('dateInputLabel'),
+      dateInput: document.getElementById('dateInput'),
+      topicFieldWrapper: document.getElementById('topicFieldWrapper'),
+      topicInput: document.getElementById('topicInput'),
+      bottomLineInput: document.getElementById('bottomLineInput'),
+      insertRecommendBtn: document.getElementById('insertRecommendBtn'),
+      bulletsContainer: document.getElementById('bulletsContainer'),
+      addBulletBtn: document.getElementById('addBulletBtn'),
+      closeInput: document.getElementById('closeInput'),
+      subjectPreview: document.getElementById('subjectPreview'),
+      previewEmailSubject: document.getElementById('previewEmailSubject'),
+      htmlPreview: document.getElementById('htmlPreview'),
+      primaryActionBtn: document.getElementById('primaryActionBtn'),
+      openOutlookOnlyLink: document.getElementById('openOutlookOnlyLink'),
+      copyBodyOnlyBtn: document.getElementById('copyBodyOnlyBtn'),
+      copySubjectOnlyBtn: document.getElementById('copySubjectOnlyBtn'),
+      copySubjectTopBtn: document.getElementById('copySubjectTopBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      hiddenCopyContainer: document.getElementById('hiddenCopyContainer'),
+      toast: document.getElementById('toast'),
+      toastMessage: document.getElementById('toastMessage'),
+    };
+
+    let toastTimeout = null;
+
+    // =========================================================================
+    // Helpers
+    // =========================================================================
+    function getSelectedTag() {
+      const allTags = getAllTagOptions();
+      return allTags.find(t => t.id === state.selectedTagId) || CORE_TAG_OPTIONS[0];
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function showToast(message) {
+      el.toastMessage.textContent = message;
+      el.toast.classList.remove('hidden', 'toast-animate');
+      // Force reflow to restart animation
+      void el.toast.offsetWidth;
+      el.toast.classList.add('toast-animate');
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        el.toast.classList.add('hidden');
+      }, 3200);
+    }
+
+    // =========================================================================
+    // Subject & Body Generators
+    // =========================================================================
+    function buildSubjectString(usePlaceholdersIfEmpty = true) {
+      const tag = getSelectedTag();
+      const topicRaw = state.topicValue.trim();
+      const topic = topicRaw || (usePlaceholdersIfEmpty ? 'Topic' : '');
+
+      if (!tag.requiresDate) {
+        return topic ? `${tag.label} ${topic}` : `${tag.label}`;
+      }
+
+      const dateRaw = state.dateValue.trim();
+      const dateText = dateRaw || (usePlaceholdersIfEmpty ? tag.datePlaceholder : '');
+
+      const datePart = dateText ? `(${tag.datePrefix}${dateText}) ` : '';
+      return `${tag.label} ${datePart}${topic}`.trim();
+    }
+
+    function buildFormattedHtml(usePlaceholdersIfEmpty = false) {
+      const bottomRaw = state.bottomLine.trim();
+      const bottomText = bottomRaw || (usePlaceholdersIfEmpty
+        ? 'What you need, from whom, by when, and why it matters — in 1–2 sentences. If asking for a decision, start with "I recommend..."'
+        : '');
+
+      const nonEmptyBullets = state.bullets.map(b => b.trim()).filter(Boolean);
+      const displayBullets = nonEmptyBullets.length > 0
+        ? nonEmptyBullets
+        : (usePlaceholdersIfEmpty ? DEFAULT_BULLET_PLACEHOLDERS : []);
+
+      const closeRaw = state.closeValue.trim();
+
+      const parts = [];
+
+      // Bottom line
+      if (bottomText) {
+        const mutedClass = !bottomRaw && usePlaceholdersIfEmpty ? ' style="color:#94a3b8;"' : '';
+        parts.push(`<p style="margin:0 0 12px 0;"><strong>Bottom line:</strong> <span${mutedClass}>${escapeHtml(bottomText).replace(/\n/g, '<br>')}</span></p>`);
+      }
+
+      // Background
+      if (displayBullets.length > 0) {
+        const mutedClass = nonEmptyBullets.length === 0 && usePlaceholdersIfEmpty ? ' style="color:#94a3b8;"' : '';
+        const listItems = displayBullets
+          .map(item => `<li style="margin:0 0 4px 0;"><span${mutedClass}>${escapeHtml(item)}</span></li>`)
+          .join('');
+        parts.push(`<p style="margin:0 0 4px 0;"><strong>Background:</strong></p><ul style="margin:0 0 12px 0; padding-left:22px;">${listItems}</ul>`);
+      }
+
+      // Close (Optional)
+      if (closeRaw) {
+        parts.push(`<p style="margin:0;"><strong>Close:</strong> ${escapeHtml(closeRaw).replace(/\n/g, '<br>')}</p>`);
+      }
+
+      return parts.join('');
+    }
+
+    function buildPlainText() {
+      const lines = [];
+      const bottomText = state.bottomLine.trim();
+      const nonEmptyBullets = state.bullets.map(b => b.trim()).filter(Boolean);
+      const closeRaw = state.closeValue.trim();
+
+      if (bottomText) {
+        lines.push(`Bottom line: ${bottomText}`);
+      }
+      if (nonEmptyBullets.length > 0) {
+        if (lines.length > 0) lines.push('');
+        lines.push('Background:');
+        nonEmptyBullets.forEach(b => lines.push(`- ${b}`));
+      }
+      if (closeRaw) {
+        if (lines.length > 0) lines.push('');
+        lines.push(`Close: ${closeRaw}`);
+      }
+      return lines.join('\n');
+    }
+
+    // =========================================================================
+    // Rendering Functions
+    // =========================================================================
+    function renderTagPills() {
+      el.tagPillsContainer.innerHTML = '';
+      const allTags = getAllTagOptions();
+
+      allTags.forEach(tag => {
+        const isActive = tag.id === state.selectedTagId;
+        const wrapper = document.createElement('div');
+        wrapper.className = 'inline-flex items-center rounded-xl overflow-hidden border transition ' + (
+          isActive
+            ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+            : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
+        );
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = tag.label;
+        btn.className = tag.isCore
+          ? 'px-3 py-1.5 text-xs font-semibold'
+          : 'pl-3 pr-1.5 py-1.5 text-xs font-semibold';
+        btn.addEventListener('click', () => {
+          state.selectedTagId = tag.id;
+          updateDateFieldVisibility();
+          renderTagPills();
+          updatePreviews();
+        });
+        wrapper.appendChild(btn);
+
+        // Only allow deleting custom tags; core tags are protected
+        if (!tag.isCore) {
+          const deleteBtn = document.createElement('button');
+          deleteBtn.type = 'button';
+          deleteBtn.title = `Remove custom tag ${tag.label}`;
+          deleteBtn.setAttribute('aria-label', `Remove custom tag ${tag.label}`);
+          deleteBtn.className = isActive
+            ? 'pr-2 pl-1 py-1.5 text-blue-100 hover:text-white transition'
+            : 'pr-2 pl-1 py-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400 transition';
+          deleteBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>`;
+          deleteBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            customTags = customTags.filter(t => t.id !== tag.id);
+            saveCustomTags(customTags);
+            if (state.selectedTagId === tag.id) {
+              state.selectedTagId = CORE_TAG_OPTIONS[0].id;
+            }
+            renderTagPills();
+            updateDateFieldVisibility();
+            updatePreviews();
+            showToast(`Removed ${tag.label}.`);
+          });
+          wrapper.appendChild(deleteBtn);
+        }
+
+        el.tagPillsContainer.appendChild(wrapper);
+      });
+    }
+
+    function updateDateFieldVisibility() {
+      const tag = getSelectedTag();
+      el.tagHintBadge.textContent = tag.requiresDate ? `Format: ${tag.hint}` : 'No date needed';
+
+      if (tag.requiresDate) {
+        el.dateFieldWrapper.classList.remove('hidden');
+        el.topicFieldWrapper.classList.remove('sm:col-span-12');
+        el.topicFieldWrapper.classList.add('sm:col-span-7');
+        el.dateInputLabel.textContent = `${tag.datePrefix}${tag.datePlaceholder}`.replace(/^by /, 'By ');
+        el.dateInput.placeholder = tag.datePlaceholder === 'Day/Time'
+          ? 'e.g. Fri 18 Dec 12pm'
+          : 'e.g. Fri 18 Dec';
+      } else {
+        el.dateFieldWrapper.classList.add('hidden');
+        el.topicFieldWrapper.classList.remove('sm:col-span-7');
+        el.topicFieldWrapper.classList.add('sm:col-span-12');
+      }
+    }
+
+    function renderBullets() {
+      el.bulletsContainer.innerHTML = '';
+      state.bullets.forEach((value, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2';
+
+        const bulletDot = document.createElement('span');
+        bulletDot.className = 'w-2 h-2 rounded-full bg-slate-400 dark:bg-slate-600 shrink-0 ml-1';
+        bulletDot.setAttribute('aria-hidden', 'true');
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = value;
+        input.placeholder = DEFAULT_BULLET_PLACEHOLDERS[idx] || `Key fact ${idx + 1}`;
+        input.className = 'flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition';
+        input.addEventListener('input', (e) => {
+          state.bullets[idx] = e.target.value;
+          updatePreviews();
+        });
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.title = 'Remove bullet';
+        removeBtn.className = 'p-2 rounded-xl text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition shrink-0';
+        removeBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>`;
+        removeBtn.addEventListener('click', () => {
+          if (state.bullets.length <= 1) {
+            state.bullets[0] = '';
+          } else {
+            state.bullets.splice(idx, 1);
+          }
+          renderBullets();
+          updatePreviews();
+        });
+
+        row.appendChild(bulletDot);
+        row.appendChild(input);
+        row.appendChild(removeBtn);
+        el.bulletsContainer.appendChild(row);
+      });
+    }
+
+    function updatePreviews() {
+      const displaySubject = buildSubjectString(true);
+      const rawSubject = buildSubjectString(false);
+      el.subjectPreview.textContent = displaySubject;
+      el.previewEmailSubject.textContent = displaySubject;
+      el.openOutlookOnlyLink.href = `mailto:?subject=${encodeURIComponent(rawSubject)}`;
+      el.htmlPreview.innerHTML = buildFormattedHtml(true);
+    }
+
+    // =========================================================================
+    // Clipboard Helpers (Rich HTML + Plain Text Fallbacks)
+    // =========================================================================
+    async function copyRichHtmlToClipboard() {
+      const htmlContent = buildFormattedHtml(false);
+      const plainContent = buildPlainText();
+
+      if (navigator.clipboard && window.ClipboardItem) {
+        try {
+          const item = new ClipboardItem({
+            'text/html': new Blob([htmlContent], { type: 'text/html' }),
+            'text/plain': new Blob([plainContent], { type: 'text/plain' }),
+          });
+          await navigator.clipboard.write([item]);
+          return true;
+        } catch (err) {
+          // Fall through to execCommand fallback for file:// URLs or restricted iframes
+        }
+      }
+
+      try {
+        el.hiddenCopyContainer.innerHTML = htmlContent;
+        el.hiddenCopyContainer.focus();
+        const range = document.createRange();
+        range.selectNodeContents(el.hiddenCopyContainer);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        const success = document.execCommand('copy');
+        selection.removeAllRanges();
+        el.hiddenCopyContainer.innerHTML = '';
+        return success;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    async function copyPlainTextToClipboard(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (err) {
+          // Fall through to textarea fallback
+        }
+      }
+
+      try {
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        temp.style.position = 'fixed';
+        temp.style.left = '-9999px';
+        document.body.appendChild(temp);
+        temp.select();
+        const success = document.execCommand('copy');
+        document.body.removeChild(temp);
+        return success;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    // =========================================================================
+    // Persistent Theme Management (Light / Dark / System)
+    // =========================================================================
+    const THEME_STORAGE_KEY = 'bluf-theme';
+    const systemDarkMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+    function getSavedTheme() {
+      try {
+        return localStorage.getItem(THEME_STORAGE_KEY) || 'system';
+      } catch (e) {
+        return 'system';
+      }
+    }
+
+    function applyTheme(theme) {
+      const prefersDark = systemDarkMedia ? systemDarkMedia.matches : false;
+      const useDark = theme === 'dark' || (theme === 'system' && prefersDark);
+      document.documentElement.classList.toggle('dark', useDark);
+
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, theme);
+      } catch (e) {
+        // Ignore storage errors in restricted iframes
+      }
+
+      el.themeBtns.forEach(btn => {
+        const isActive = btn.dataset.themeOption === theme;
+        if (isActive) {
+          btn.classList.add('bg-white', 'dark:bg-slate-900', 'text-blue-600', 'dark:text-blue-400', 'shadow-sm');
+          btn.classList.remove('text-slate-600', 'dark:text-slate-300');
+        } else {
+          btn.classList.remove('bg-white', 'dark:bg-slate-900', 'text-blue-600', 'dark:text-blue-400', 'shadow-sm');
+          btn.classList.add('text-slate-600', 'dark:text-slate-300');
+        }
+      });
+    }
+
+    // Listen for OS theme changes when set to 'system'
+    if (systemDarkMedia && systemDarkMedia.addEventListener) {
+      systemDarkMedia.addEventListener('change', () => {
+        if (getSavedTheme() === 'system') applyTheme('system');
+      });
+    }
+
+    // =========================================================================
+    // Event Listeners
+    // =========================================================================
+    el.themeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        applyTheme(btn.dataset.themeOption);
+      });
+    });
+
+    // Custom Tag Form Listeners
+    el.toggleCustomTagBtn.addEventListener('click', () => {
+      const isHidden = el.customTagForm.classList.contains('hidden');
+      el.customTagForm.classList.toggle('hidden', !isHidden);
+      if (isHidden) {
+        el.customTagNameInput.focus();
+      }
+    });
+
+    el.cancelCustomTagBtn.addEventListener('click', () => {
+      el.customTagNameInput.value = '';
+      el.customTagDateFormat.value = 'none';
+      el.customTagForm.classList.add('hidden');
+    });
+
+    function handleSaveCustomTag() {
+      const rawName = el.customTagNameInput.value
+        .replace(/^\[+|\]+$/g, '')
+        .trim()
+        .toUpperCase();
+
+      if (!rawName) {
+        showToast('Please enter a tag name.');
+        el.customTagNameInput.focus();
+        return;
+      }
+
+      const alreadyExists = getAllTagOptions().some(t => t.id.toUpperCase() === rawName);
+      if (alreadyExists) {
+        showToast(`Tag [${rawName}] already exists.`);
+        el.customTagNameInput.focus();
+        return;
+      }
+
+      const format = el.customTagDateFormat.value;
+      const formatMap = {
+        'none':    { requiresDate: false, datePrefix: '',    datePlaceholder: '',         hint: 'No date required' },
+        'by-date': { requiresDate: true,  datePrefix: 'by ', datePlaceholder: 'Day/Date', hint: '(by Day/Date)' },
+        'by-time': { requiresDate: true,  datePrefix: 'by ', datePlaceholder: 'Day/Time', hint: '(by Day/Time)' },
+        'date':    { requiresDate: true,  datePrefix: '',    datePlaceholder: 'Day/Date', hint: '(Day/Date)' },
+      };
+      const cfg = formatMap[format] || formatMap.none;
+
+      const newTag = {
+        id: rawName,
+        label: `[${rawName}]`,
+        requiresDate: cfg.requiresDate,
+        datePrefix: cfg.datePrefix,
+        datePlaceholder: cfg.datePlaceholder,
+        hint: cfg.hint,
+        isCore: false,
+      };
+
+      customTags.push(newTag);
+      saveCustomTags(customTags);
+
+      state.selectedTagId = newTag.id;
+      el.customTagNameInput.value = '';
+      el.customTagDateFormat.value = 'none';
+      el.customTagForm.classList.add('hidden');
+
+      renderTagPills();
+      updateDateFieldVisibility();
+      updatePreviews();
+      showToast(`Added custom tag ${newTag.label}!`);
+    }
+
+    el.saveCustomTagBtn.addEventListener('click', handleSaveCustomTag);
+    el.customTagNameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleSaveCustomTag();
+      }
+    });
+
+    el.dateInput.addEventListener('input', (e) => {
+      state.dateValue = e.target.value;
+      updatePreviews();
+    });
+
+    el.topicInput.addEventListener('input', (e) => {
+      state.topicValue = e.target.value;
+      updatePreviews();
+    });
+
+    el.bottomLineInput.addEventListener('input', (e) => {
+      state.bottomLine = e.target.value;
+      updatePreviews();
+    });
+
+    el.insertRecommendBtn.addEventListener('click', () => {
+      const prefix = 'I recommend ';
+      if (!state.bottomLine.startsWith(prefix)) {
+        state.bottomLine = prefix + state.bottomLine.trimStart();
+        el.bottomLineInput.value = state.bottomLine;
+        updatePreviews();
+      }
+      el.bottomLineInput.focus();
+    });
+
+    el.addBulletBtn.addEventListener('click', () => {
+      state.bullets.push('');
+      renderBullets();
+      const inputs = el.bulletsContainer.querySelectorAll('input');
+      if (inputs.length > 0) inputs[inputs.length - 1].focus();
+    });
+
+    el.closeInput.addEventListener('input', (e) => {
+      state.closeValue = e.target.value;
+      updatePreviews();
+    });
+
+    // Primary Action: Copy Formatted HTML + Open mailto: via real <a> with target="_top"
+    el.primaryActionBtn.addEventListener('click', async () => {
+      await copyRichHtmlToClipboard();
+      showToast('Formatted body copied! Press Ctrl+V in Outlook.');
+
+      const subject = buildSubjectString(false);
+      const mailtoUrl = `mailto:?subject=${encodeURIComponent(subject)}`;
+
+      // Trigger real anchor with target="_top" for Chrome, Edge, and Android reliability
+      const link = document.createElement('a');
+      link.href = mailtoUrl;
+      link.target = '_top';
+      link.rel = 'noopener';
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    });
+
+    el.copyBodyOnlyBtn.addEventListener('click', async () => {
+      const ok = await copyRichHtmlToClipboard();
+      showToast(ok ? 'Formatted body copied to clipboard!' : 'Could not copy automatically.');
+    });
+
+    async function handleCopySubject() {
+      const subject = buildSubjectString(false);
+      const ok = await copyPlainTextToClipboard(subject);
+      showToast(ok ? 'Subject line copied!' : 'Could not copy automatically.');
+    }
+
+    el.copySubjectOnlyBtn.addEventListener('click', handleCopySubject);
+    el.copySubjectTopBtn.addEventListener('click', handleCopySubject);
+
+    el.resetBtn.addEventListener('click', () => {
+      state.selectedTagId = 'APPROVE';
+      state.dateValue = '';
+      state.topicValue = '';
+      state.bottomLine = '';
+      state.bullets = ['', '', ''];
+      state.closeValue = '';
+
+      el.dateInput.value = '';
+      el.topicInput.value = '';
+      el.bottomLineInput.value = '';
+      el.closeInput.value = '';
+
+      renderTagPills();
+      updateDateFieldVisibility();
+      renderBullets();
+      updatePreviews();
+      showToast('Form cleared.');
+    });
+
+    // =========================================================================
+    // Initialize App
+    // =========================================================================
+    applyTheme(getSavedTheme());
+    renderTagPills();
+    updateDateFieldVisibility();
+    renderBullets();
+    updatePreviews();
+  </script>
+</body>
+</html>
