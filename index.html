@@ -809,7 +809,12 @@
       const displaySubject = buildSubjectString(true);
       const rawSubject = buildSubjectString(false);
       const plainBody = buildPlainText();
-      const smsText = plainBody ? `${rawSubject}\n\n${plainBody}` : rawSubject;
+      // Remove blank lines for a compact SMS message
+      const smsBodyCompact = plainBody
+        .split('\n')
+        .filter(line => line.trim() !== '')
+        .join('\n');
+      const smsText = smsBodyCompact ? `${rawSubject}\n${smsBodyCompact}` : rawSubject;
       el.subjectPreview.textContent = displaySubject;
       el.previewEmailSubject.textContent = displaySubject;
       el.openOutlookOnlyLink.href = `mailto:?subject=${encodeURIComponent(rawSubject)}`;
